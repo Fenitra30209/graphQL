@@ -1,0 +1,20 @@
+{
+  "name": "graphql-blog-api",
+  "version": "1.0.0",
+  "description": "Blog API with Apollo Server, JWT auth, DataLoader & pagination",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node src/utils/seed.js"
+  },
+  "dependencies": {
+    "@apollo/server": "^4.11.0",
+    "bcryptjs": "^2.4.3",
+    "dataloader": "^2.2.2",
+    "graphql": "^16.9.0",
+    "jsonwebtoken": "^9.0.2",
+    "uuid": "^10.0.0"
+  }
+}

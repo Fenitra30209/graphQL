@@ -1,0 +1,266 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# GUIDE DE TEST — Apollo Sandbox (http://localhost:4000)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Pour les mutations protégées, ajouter dans "Headers" :
+#   { "Authorization": "Bearer <votre_token>" }
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 1. AUTHENTIFICATION
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Login Alice
+mutation LoginAlice {
+  login(email: "alice@example.com", password: "password123") {
+    token
+    user {
+      id
+      name
+      email
+    }
+  }
+}
+
+# Login Bob
+mutation LoginBob {
+  login(email: "bob@example.com", password: "secret456") {
+    token
+    user {
+      id
+      name
+    }
+  }
+}
+
+# Login invalide (tester le message d'erreur)
+mutation LoginInvalid {
+  login(email: "inconnu@example.com", password: "wrong") {
+    token
+  }
+}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 2. QUERIES — USERS
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Tous les utilisateurs
+query GetUsers {
+  users {
+    id
+    name
+    email
+    createdAt
+    posts {
+      id
+      title
+      published
+    }
+  }
+}
+
+# Utilisateur par ID
+query GetUser {
+  user(id: "1") {
+    id
+    name
+    email
+    posts {
+      id
+      title
+    }
+    comments {
+      id
+      text
+    }
+  }
+}
+
+# Moi (JWT requis dans le header)
+query Me {
+  me {
+    id
+    name
+    email
+    posts {
+      id
+      title
+    }
+  }
+}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 3. QUERIES — POSTS (avec pagination — Bonus 1)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Page 1, 2 posts par page
+query GetPostsPage1 {
+  posts(page: 1, limit: 2) {
+    data {
+      id
+      title
+      published
+      author {
+        id
+        name
+      }
+      comments {
+        id
+        text
+      }
+    }
+    total
+    page
+    limit
+    totalPages
+    hasNextPage
+    hasPreviousPage
+  }
+}
+
+# Page 2
+query GetPostsPage2 {
+  posts(page: 2, limit: 2) {
+    data {
+      id
+      title
+      author {
+        name
+      }
+    }
+    total
+    page
+    hasNextPage
+    hasPreviousPage
+  }
+}
+
+# Tous les posts (pas de pagination)
+query GetAllPosts {
+  posts {
+    data {
+      id
+      title
+      published
+      createdAt
+      author {
+        name
+      }
+    }
+    total
+    totalPages
+  }
+}
+
+# Post par ID
+query GetPost {
+  post(id: "1") {
+    id
+    title
+    body
+    published
+    author {
+      id
+      name
+      email
+    }
+    comments {
+      id
+      text
+      author {
+        name
+      }
+    }
+    createdAt
+    updatedAt
+  }
+}
+
+# Test DataLoader N+1 — charge 5 posts et leurs auteurs
+# → UN SEUL batch call DataLoader au lieu de 5 requêtes séparées
+query TestDataLoaderN1 {
+  posts {
+    data {
+      id
+      title
+      author {
+        id
+        name
+        email
+      }
+    }
+  }
+}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 4. MUTATIONS PROTÉGÉES (Authorization: Bearer <token> requis)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Créer un post
+mutation CreatePost {
+  createPost(input: {
+    title: "Mon nouveau post"
+    body: "Contenu de mon article sur GraphQL..."
+    published: true
+  }) {
+    id
+    title
+    body
+    published
+    author {
+      id
+      name
+    }
+    createdAt
+  }
+}
+
+# Mettre à jour un post (auteur uniquement)
+mutation UpdatePost {
+  updatePost(
+    id: "1"
+    input: {
+      title: "Introduction à GraphQL (mis à jour)"
+      published: true
+    }
+  ) {
+    id
+    title
+    body
+    published
+    updatedAt
+  }
+}
+
+# Supprimer un post (auteur uniquement)
+mutation DeletePost {
+  deletePost(id: "3") {
+    id
+    title
+  }
+}
+
+# Test sans token — doit retourner une erreur 🔒
+mutation CreatePostSansToken {
+  createPost(input: {
+    title: "Test sans auth"
+    body: "Ceci devrait échouer"
+  }) {
+    id
+    title
+  }
+}
+
+# Test suppression post d'un autre utilisateur — doit retourner 🚫
+# (utiliser le token de Bob et essayer de supprimer le post d'Alice)
+mutation DeletePostAutreUser {
+  deletePost(id: "1") {
+    id
+    title
+  }
+}
